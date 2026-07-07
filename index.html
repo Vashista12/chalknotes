@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Topic Notes Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --board: #1F3A2E;
+  --board-dark: #16291F;
+  --chalk-white: #F1EFE7;
+  --paper: #F4F0E6;
+  --paper-line: #DCD5C4;
+  --ink: #26323A;
+  --ink-soft: #5A6670;
+  --chalk-yellow: #F2C94C;
+  --chalk-pink: #E8798A;
+  --chalk-blue: #6FB1D8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--board-dark);
+  font-family: 'Inter', sans-serif;
+  color: var(--chalk-white);
+  min-height: 100vh;
+}
+
+.shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 24px 60px;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+  border-bottom: 1px dashed rgba(241,239,231,0.25);
+  padding-bottom: 16px;
+}
+
+.brand {
+  font-family: 'Caveat', cursive;
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--chalk-yellow);
+  letter-spacing: 0.5px;
+}
+
+.brand span { color: var(--chalk-white); }
+
+.tagline {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: rgba(241,239,231,0.55);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.composer {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.composer input {
+  flex: 1;
+  min-width: 220px;
+  background: rgba(241,239,231,0.06);
+  border: 1.5px solid rgba(241,239,231,0.28);
+  border-radius: 10px;
+  padding: 14px 16px;
+  color: var(--chalk-white);
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.composer input::placeholder { color: rgba(241,239,231,0.4); }
+.composer input:focus { border-color: var(--chalk-yellow); background: rgba(241,239,231,0.1); }
+
+.composer button {
+  background: var(--chalk-yellow);
+  color: var(--board-dark);
+  border: none;
+  border-radius: 10px;
+  padding: 0 26px;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 14.5px;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.composer button:hover:not(:disabled) { background: #ffd766; transform: translateY(-1px); }
+.composer button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.examples {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: -14px 0 26px;
+}
+.example-chip {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  background: rgba(241,239,231,0.05);
+  border: 1px solid rgba(241,239,231,0.2);
+  color: rgba(241,239,231,0.7);
+  padding: 6px 12px;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.example-chip:hover { border-color: var(--chalk-blue); color: var(--chalk-white); }
+
+.status {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  color: var(--chalk-blue);
+  margin-bottom: 20px;
+  min-height: 18px;
+}
+.status.error { color: var(--chalk-pink); }
+
+.workspace {
+  display: none;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 22px;
+  align-items: start;
+}
+.workspace.visible { display: grid; }
+
+@media (max-width: 860px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+
+/* ---- Notebook page ---- */
+.page {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 4px;
+  padding: 34px 34px 30px 44px;
+  position: relative;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 30px,
+    var(--paper-line) 31px
+  );
+  background-position: 0 78px;
+}
+.page::before {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: 26px;
+  width: 1.5px;
+  background: rgba(232,121,138,0.45);
+}
+
+.page-eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+.page-title {
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  font-size: 42px;
+  line-height: 1.05;
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+.page-summary {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px dashed rgba(38,50,58,0.2);
+}
+.section-block { margin-bottom: 18px; }
+.section-heading {
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  font-size: 24px;
+  color: var(--ink);
+  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-heading::before {
+  content: "";
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--chalk-pink);
+  flex-shrink: 0;
+}
+.section-points { margin: 0; padding-left: 20px; }
+.section-points li {
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 4px;
+  color: var(--ink);
+}
+
+.page-footer {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+}
+.print-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  background: transparent;
+  border: 1.5px solid var(--ink-soft);
+  color: var(--ink-soft);
+  padding: 7px 14px;
+  border-radius: 100px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.print-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+/* ---- Chalkboard diagram ---- */
+.board-card {
+  background: var(--board);
+  border-radius: 10px;
+  padding: 18px;
+  box-shadow: inset 0 0 60px rgba(0,0,0,0.35), 0 18px 40px rgba(0,0,0,0.35);
+  border: 8px solid #3a2b1f;
+  position: sticky;
+  top: 20px;
+}
+.board-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: rgba(241,239,231,0.45);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+svg.diagram { width: 100%; height: auto; display: block; }
+
+.chalk-line {
+  fill: none;
+  stroke: rgba(241,239,231,0.55);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: url(#chalkTexture);
+}
+.chalk-node-circle {
+  filter: url(#chalkTexture);
+}
+.chalk-node-label {
+  font-family: 'Caveat', cursive;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.edge-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  fill: rgba(241,239,231,0.5);
+  text-anchor: middle;
+}
+
+.loading-note {
+  font-family: 'Caveat', cursive;
+  font-size: 20px;
+  color: rgba(241,239,231,0.5);
+  text-align: center;
+  padding: 60px 10px;
+}
+
+@media print {
+  body { background: white; }
+  .header, .composer, .examples, .status, .board-card, .print-btn { display: none !important; }
+  .workspace { display: block !important; }
+  .page { box-shadow: none; background-image: none; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="header">
+    <div>
+      <div class="brand">Chalk<span>Notes</span></div>
+      <div class="tagline">topic in &rarr; notebook page + mind map out</div>
+    </div>
+  </div>
+
+  <div class="composer">
+    <input id="apiKeyInput" type="password" placeholder="Your Anthropic API key (sk-ant-...)" style="max-width:260px;" />
+  </div>
+  <div class="composer">
+    <input id="topicInput" type="text" placeholder="Enter a topic, e.g. 'Photosynthesis' or 'TCP/IP model'" />
+    <button id="generateBtn">Generate notes</button>
+  </div>
+  <div class="tagline" style="margin:-14px 0 22px;">Your key is only kept in this browser tab's memory. It is never saved to disk or sent anywhere except api.anthropic.com.</div>
+
+  <div class="examples">
+    <div class="example-chip">Photosynthesis</div>
+    <div class="example-chip">French Revolution</div>
+    <div class="example-chip">Neural networks</div>
+    <div class="example-chip">Supply and demand</div>
+    <div class="example-chip">DNA replication</div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="workspace" id="workspace">
+    <div class="page" id="page"></div>
+    <div class="board-card">
+      <div class="board-label">concept map</div>
+      <div id="diagramContainer"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const topicInput = document.getElementById('topicInput');
+const generateBtn = document.getElementById('generateBtn');
+const statusEl = document.getElementById('status');
+const workspace = document.getElementById('workspace');
+const pageEl = document.getElementById('page');
+const diagramContainer = document.getElementById('diagramContainer');
+
+document.querySelectorAll('.example-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    topicInput.value = chip.textContent;
+    generate();
+  });
+});
+
+generateBtn.addEventListener('click', generate);
+topicInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') generate(); });
+
+function setStatus(msg, isError) {
+  statusEl.textContent = msg || '';
+  statusEl.className = 'status' + (isError ? ' error' : '');
+}
+
+async function generate() {
+  const topic = topicInput.value.trim();
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  if (!apiKey) { setStatus('Paste your Anthropic API key above first.', true); return; }
+  if (!topic) { setStatus('Type a topic first.', true); return; }
+
+  generateBtn.disabled = true;
+  workspace.classList.remove('visible');
+  setStatus('Thinking through "' + topic + '"...');
+
+  const systemPrompt = `You are a study-notes generator. Given a topic, produce concise, accurate study notes suitable for a 1-2 page summary, plus a small concept map describing the topic's key ideas and how they relate.
+
+Respond with ONLY a raw JSON object (no markdown fences, no preamble, no commentary) matching exactly this shape:
+
+{
+  "topic": "string, the clean topic title",
+  "summary": "1-2 sentence overview of the topic",
+  "sections": [
+    { "heading": "string, short section title", "points": ["short bullet point", "short bullet point", "short bullet point"] }
+  ],
+  "diagram": {
+    "nodes": [
+      { "id": "root", "label": "short label for the topic itself (2-4 words)" },
+      { "id": "n1", "label": "short label (2-4 words)" }
+    ],
+    "edges": [
+      { "from": "root", "to": "n1", "label": "optional short relation, or empty string" }
+    ]
+  }
+}
+
+Rules:
+- sections: exactly 3 to 4 entries, each with 2 to 4 short bullet points (each bullet under 14 words).
+- diagram.nodes: exactly 5 to 7 entries total, the first one MUST have id "root" and represent the topic itself. The other nodes are the key concepts/branches of the topic.
+- diagram.edges: connect "root" to every other node at minimum. You may add up to 2 extra edges between non-root nodes if there's a real relationship worth showing. Keep edge labels under 3 words or empty string.
+- Keep all labels short enough to fit in a small circle (max ~18 characters).
+- Be factually accurate and clear. No markdown formatting inside any string values.`;
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [
+          { role: "user", content: `Topic: ${topic}` }
+        ]
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.error) {
+      throw new Error(data.error.message || 'Anthropic API error');
+    }
+
+    const rawText = (data.content || []).map(b => b.text || '').join('\n').trim();
+    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+
+    let parsed;
+    try {
+      parsed = JSON.parse(cleaned);
+    } catch (e) {
+      const match = cleaned.match(/\{[\s\S]*\}/);
+      if (match) parsed = JSON.parse(match[0]);
+      else throw e;
+    }
+
+    renderPage(parsed);
+    renderDiagram(parsed.diagram);
+    workspace.classList.add('visible');
+    setStatus('Generated notes on "' + parsed.topic + '".');
+  } catch (err) {
+    console.error(err);
+    setStatus('Error: ' + (err.message || 'something went wrong generating notes. Try again.'), true);
+  } finally {
+    generateBtn.disabled = false;
+  }
+}
+
+function renderPage(data) {
+  const sectionsHtml = (data.sections || []).map(sec => `
+    <div class="section-block">
+      <h3 class="section-heading">${escapeHtml(sec.heading)}</h3>
+      <ul class="section-points">
+        ${(sec.points || []).map(p => `<li>${escapeHtml(p)}</li>`).join('')}
+      </ul>
+    </div>
+  `).join('');
+
+  pageEl.innerHTML = `
+    <div class="page-eyebrow">study notes</div>
+    <h2 class="page-title">${escapeHtml(data.topic)}</h2>
+    <p class="page-summary">${escapeHtml(data.summary)}</p>
+    ${sectionsHtml}
+    <div class="page-footer">
+      <button class="print-btn" onclick="window.print()">Print / save as PDF</button>
+    </div>
+  `;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str == null ? '' : String(str);
+  return div.innerHTML;
+}
+
+const ACCENTS = ['#F2C94C', '#E8798A', '#6FB1D8', '#9FD8A0', '#D6A0E8', '#F0A868'];
+
+function renderDiagram(diagram) {
+  const nodes = (diagram && diagram.nodes) || [];
+  const edges = (diagram && diagram.edges) || [];
+  if (!nodes.length) {
+    diagramContainer.innerHTML = '<div class="loading-note">No diagram available.</div>';
+    return;
+  }
+
+  const width = 560, height = 480;
+  const cx = width / 2, cy = height / 2;
+  const root = nodes[0];
+  const branches = nodes.slice(1);
+  const radius = Math.min(width, height) / 2 - 90;
+
+  const positions = { [root.id]: { x: cx, y: cy, r: 46 } };
+  branches.forEach((n, i) => {
+    const angle = (2 * Math.PI * i) / branches.length - Math.PI / 2;
+    positions[n.id] = {
+      x: cx + radius * Math.cos(angle),
+      y: cy + radius * Math.sin(angle),
+      r: 34
+    };
+  });
+
+  function wobblyLine(x1, y1, x2, y2, seed) {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.sqrt(dx * dx + dy * dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const offset = (Math.sin(seed * 12.9898) * 14);
+    const cxp = mx + nx * offset, cyp = my + ny * offset;
+    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cxp.toFixed(1)} ${cyp.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  }
+
+  let edgesSvg = '';
+  edges.forEach((e, i) => {
+    const from = positions[e.from], to = positions[e.to];
+    if (!from || !to) return;
+    const path = wobblyLine(from.x, from.y, to.x, to.y, i + 1);
+    edgesSvg += `<path class="chalk-line edge-path" d="${path}" data-idx="${i}"></path>`;
+    if (e.label) {
+      const mx = (from.x + to.x) / 2, my = (from.y + to.y) / 2;
+      edgesSvg += `<text class="edge-label" x="${mx.toFixed(1)}" y="${(my - 6).toFixed(1)}">${escapeXml(e.label)}</text>`;
+    }
+  });
+
+  let nodesSvg = '';
+  nodes.forEach((n, i) => {
+    const p = positions[n.id];
+    const color = i === 0 ? '#F1EFE7' : ACCENTS[(i - 1) % ACCENTS.length];
+    const fontSize = i === 0 ? 17 : 13;
+    const words = n.label.split(' ');
+    const lines = wrapLabel(words, i === 0 ? 10 : 9);
+    const lineHeight = fontSize + 2;
+    const startY = p.y - ((lines.length - 1) * lineHeight) / 2;
+
+    nodesSvg += `
+      <circle class="chalk-node-circle" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r}"
+        fill="none" stroke="${color}" stroke-width="${i === 0 ? 2.5 : 2}" opacity="0.9"></circle>
+      <g>
+        ${lines.map((line, li) => `<text class="chalk-node-label" x="${p.x.toFixed(1)}" y="${(startY + li * lineHeight).toFixed(1)}" font-size="${fontSize}" fill="${color}">${escapeXml(line)}</text>`).join('')}
+      </g>
+    `;
+  });
+
+  const svg = `
+    <svg class="diagram" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="chalkTexture" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="noise" seed="3"></feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2"></feDisplacementMap>
+        </filter>
+      </defs>
+      <g>${edgesSvg}</g>
+      <g>${nodesSvg}</g>
+    </svg>
+  `;
+
+  diagramContainer.innerHTML = svg;
+
+  const svgEl = diagramContainer.querySelector('svg');
+  const edgePaths = svgEl.querySelectorAll('.edge-path');
+  edgePaths.forEach((path, i) => {
+    const len = path.getTotalLength();
+    path.style.strokeDasharray = len;
+    path.style.strokeDashoffset = len;
+    path.style.transition = `stroke-dashoffset 0.6s ease ${i * 0.15}s`;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => { path.style.strokeDashoffset = 0; });
+    });
+  });
+
+  const circles = svgEl.querySelectorAll('.chalk-node-circle');
+  circles.forEach((c, i) => {
+    c.style.opacity = 0;
+    c.style.transition = `opacity 0.4s ease ${0.3 + i * 0.12}s`;
+    requestAnimationFrame(() => { c.style.opacity = 0.9; });
+  });
+}
+
+function wrapLabel(words, maxCharsPerLine) {
+  const lines = [];
+  let current = '';
+  words.forEach(w => {
+    if ((current + ' ' + w).trim().length > maxCharsPerLine && current) {
+      lines.push(current.trim());
+      current = w;
+    } else {
+      current = (current + ' ' + w).trim();
+    }
+  });
+  if (current) lines.push(current);
+  return lines.slice(0, 3);
+}
+
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+</script>
+</body>
+</html>
